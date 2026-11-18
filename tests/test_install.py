@@ -1,10 +1,12 @@
 import os
+import runpy
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -164,6 +166,98 @@ class InstallScriptTests(unittest.TestCase):
                         self.assertEqual(run.returncode, 0, msg=run.stderr)
                         self.assertIn(str(target.resolve() / "config.toml"), run.stdout)
                         self.assertFalse(target.exists())
+
+    def test_reinstall_updates_stock_instructions_and_seeds_notes_only_once(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            home = root / "codex"
+            repo = self.create_legacy_codex_template_repo(root)
+            args = (
+                "--partner-name", "Example", "--repo-root", str(repo),
+                "--codex-home", str(home), "--agents-home", str(root / "agents"),
+            )
+            first = self.run_installer(*args)
+            self.assertEqual(first.returncode, 0, msg=first.stderr)
+            self.assertEqual((home / "AGENTS.md").read_bytes(), b"Hello Example\n")
+            self.assertEqual((home / "local.md").read_bytes(), b"Local Example\n")
+
+            self.modify_legacy_codex_template_repo(repo)
+            second = self.run_installer(*args)
+            self.assertEqual(second.returncode, 0, msg=second.stderr)
+            self.assertEqual((home / "AGENTS.md").read_bytes(), b"Changed Example\n")
+            self.assertEqual((home / "local.md").read_bytes(), b"Local Example\n")
+
+            custom = b"My instructions\r\n"
+            (home / "AGENTS.md").write_bytes(custom)
+            (repo / "AGENTS.md").write_text("Third template\n", encoding="utf-8")
+            for _ in range(2):
+                result = self.run_installer(*args)
+                self.assertEqual(result.returncode, 0, msg=result.stderr)
+                self.assertEqual((home / "AGENTS.md").read_bytes(), custom)
+                self.assertEqual((home / "agent-bootstrap/AGENTS.md.dist").read_bytes(), b"Third template\n")
+
+    def test_adopting_a_legacy_home_keeps_private_files_including_an_empty_note(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            repo = self.create_legacy_codex_template_repo(root)
+            home = root / "codex"
+            home.mkdir()
+            instructions = b"Existing global instructions\r\n"
+            (home / "AGENTS.md").write_bytes(instructions)
+            (home / "local.md").touch()
+            args = (
+                "--partner-name", "Example", "--repo-root", str(repo),
+                "--codex-home", str(home), "--agents-home", str(root / "agents"),
+            )
+            dry = self.run_installer(*args, "--dry-run")
+            self.assertEqual(dry.returncode, 0, msg=dry.stderr)
+            self.assertIn("AGENTS.md (preserved)", dry.stdout)
+            self.assertIn("local.md (preserved)", dry.stdout)
+            self.assertEqual({p.name for p in home.iterdir()}, {"AGENTS.md", "local.md"})
+
+            result = self.run_installer(*args)
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            self.assertEqual((home / "AGENTS.md").read_bytes(), instructions)
+            self.assertEqual((home / "local.md").read_bytes(), b"")
+            self.assertEqual((home / "agent-bootstrap/AGENTS.md.dist").read_bytes(), b"Hello Example\n")
+
+    def test_two_backups_in_the_same_second_retain_both_originals(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir, patch("datetime.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 1, 1, tzinfo=timezone.utc)
+            backup = runpy.run_path(str(INSTALLER))["backup_existing_paths"]
+            home = Path(tmpdir)
+            note = home / "local.md"
+            note.write_bytes(b"first")
+            first = backup(home, [note])
+            note.write_bytes(b"second")
+            second = backup(home, [note])
+            self.assertNotEqual(first, second)
+            self.assertEqual((first / note.name).read_bytes(), b"first")
+            self.assertEqual((second / note.name).read_bytes(), b"second")
+
+    def test_reinstall_keeps_document_symlinks_even_when_the_linked_text_matches_the_baseline(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            repo = self.create_legacy_codex_template_repo(root)
+            home = root / "codex"
+            baseline = home / "agent-bootstrap/AGENTS.md.dist"
+            baseline.parent.mkdir(parents=True)
+            original = b"Older template\n"
+            baseline.write_bytes(original)
+            for name in ("AGENTS.md", "local.md"):
+                external = root / name
+                external.write_bytes(original)
+                (home / name).symlink_to(external)
+
+            result = self.run_installer(
+                "--partner-name", "Example", "--repo-root", str(repo),
+                "--codex-home", str(home), "--agents-home", str(root / "agents"),
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            for name in ("AGENTS.md", "local.md"):
+                self.assertTrue((home / name).is_symlink())
+                self.assertEqual((root / name).read_bytes(), original)
+            self.assertEqual(baseline.read_bytes(), b"Hello Example\n")
 
     def test_reinstall_preserves_modern_and_explicit_v1_agent_controls(self) -> None:
         for enabled, legacy in ((True, None), (False, False)):

@@ -88,6 +88,16 @@ bash .codex/install.sh --partner-name "<chosen-name>"
 The re-run also defaults to `skip`. Add `--superpowers-mode manual` only when the user still wants
 the manual checkout updated.
 
+The installer creates `local.md` only when it is missing. It keeps personal edits to `AGENTS.md`
+and saves the current rendered template as `<Codex home>/agent-bootstrap/AGENTS.md.dist` for
+comparison. An active `AGENTS.md` that matches the previous distributed copy receives template
+updates automatically. On an older installation with no distributed copy, the existing instructions
+are kept. Existing document symlinks stay in place when they point to regular files.
+
+Use `--dry-run` to see which files will be preserved. Each install that backs up existing files
+gets its own directory under `<Codex home>/backups/agent-bootstrap/codex/`, including installs
+that start in the same second.
+
 On a client that supports `[agents].enabled`, an existing setting there takes precedence over the
 template's legacy `[features].multi_agent` default during installation. An explicit local V1
 fallback setting is preserved alongside the modern switch.

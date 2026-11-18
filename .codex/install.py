@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +17,10 @@ CODEX_TEMPLATE_ROOT = ".codex/templates"
 PLACEHOLDER_PATTERN = re.compile(r"\{\{([A-Z0-9_]+)\}\}")
 DEFAULT_SUPERPOWERS_REMOTE = "https://github.com/obra/superpowers.git"
 BACKUP_NAMESPACE = ("backups", "agent-bootstrap", "codex")
+GLOBAL_INSTRUCTIONS = Path("AGENTS.md")
+LOCAL_NOTES = Path("local.md")
+DISTRIBUTED_INSTRUCTIONS = Path("agent-bootstrap/AGENTS.md.dist")
+PERSONAL_DOCUMENTS = (GLOBAL_INSTRUCTIONS, LOCAL_NOTES)
 ROLE_LOCAL_SELECTION_PATTERNS = {
     key: re.compile(
         rf"""(?m)^[ \t]*{key}[ \t]*=[ \t]*("(?:\\.|[^"\\])*"|'[^']*')[ \t]*(?:#.*)?$"""
@@ -86,8 +91,10 @@ def render_template(content: str, replacements: dict[str, str], source: Path) ->
 def shared_source_files(repo_root: Path) -> list[tuple[Path, Path]]:
     template_root = repo_root / CODEX_TEMPLATE_ROOT
     files: list[tuple[Path, Path]] = [
-        (repo_root / "AGENTS.md", Path("AGENTS.md")),
-        (template_root / "local.md", Path("local.md")),
+        (repo_root / GLOBAL_INSTRUCTIONS, GLOBAL_INSTRUCTIONS),
+        # Compare the active file with the previous distribution before updating this copy.
+        (repo_root / GLOBAL_INSTRUCTIONS, DISTRIBUTED_INSTRUCTIONS),
+        (template_root / "local.md", LOCAL_NOTES),
         (template_root / "config.toml", Path("config.toml")),
     ]
     files.extend(
@@ -99,6 +106,37 @@ def shared_source_files(repo_root: Path) -> list[tuple[Path, Path]]:
         for agent_path in sorted((template_root / "agents").glob("*.toml"))
     )
     return files
+
+
+def should_preserve_document(target_root: Path, relative: Path) -> bool:
+    path = target_root / relative
+    if not path.is_file():
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"expected a regular document at {path}")
+        return False
+    if relative == LOCAL_NOTES or path.is_symlink():
+        return True
+    baseline = target_root / DISTRIBUTED_INSTRUCTIONS
+    return not baseline.is_file() or path.read_bytes() != baseline.read_bytes()
+
+
+def write_instruction_document(target_root: Path, relative: Path, rendered: str) -> bool:
+    """Publish a complete file, keeping any personal document that appeared during the install."""
+    destination = target_root / relative
+    with tempfile.TemporaryDirectory(dir=destination.parent) as staging:
+        temporary = Path(staging) / destination.name
+        temporary.write_bytes(rendered.encode("utf-8"))
+        if relative in PERSONAL_DOCUMENTS:
+            try:
+                os.link(temporary, destination)
+                return True
+            except FileExistsError:
+                if relative == LOCAL_NOTES or should_preserve_document(target_root, relative):
+                    return False
+        if destination.is_file():
+            shutil.copymode(destination, temporary)
+        os.replace(temporary, destination)
+        return True
 
 
 def existing_role_selections(
@@ -276,11 +314,10 @@ def backup_existing_paths(target_root: Path, managed_paths: list[Path]) -> Path 
     if not existing:
         return None
 
-    backup_root = (
-        target_root
-        / Path(*BACKUP_NAMESPACE)
-        / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    )
+    parent = target_root / Path(*BACKUP_NAMESPACE)
+    parent.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-")
+    backup_root = Path(tempfile.mkdtemp(prefix=stamp, dir=parent))
     for source in existing:
         destination = backup_root / source.relative_to(target_root)
         copy_to_backup(source, destination)
@@ -295,8 +332,9 @@ def verify_install(
     role_selections: dict[Path, dict[str, str]],
 ) -> None:
     required_files = [
-        target_root / "AGENTS.md",
-        target_root / "local.md",
+        target_root / GLOBAL_INSTRUCTIONS,
+        target_root / LOCAL_NOTES,
+        target_root / DISTRIBUTED_INSTRUCTIONS,
         target_root / "config.toml",
         *expected_prompt_paths,
         *expected_role_config_paths,
@@ -360,10 +398,18 @@ def verify_superpowers_install(target_root: Path, expected_remote: str) -> str:
     return git_stdout("rev-parse", "HEAD", cwd=superpowers_root).strip()
 
 
+def print_managed_files(target_root: Path, relative_paths: list[Path], preserved: set[Path]) -> None:
+    print("Managed files:")
+    for relative in relative_paths:
+        suffix = " (preserved)" if relative in preserved else ""
+        print(f"- {target_root / relative}{suffix}")
+
+
 def print_install_plan(
     target_root: Path,
     agents_home: Path,
     relative_paths: list[Path],
+    preserved: set[Path],
     partner_name: str,
     superpowers_remote: str,
     superpowers_mode: str,
@@ -372,9 +418,7 @@ def print_install_plan(
     print(f"Partner name: {partner_name}")
     print(f"Superpowers mode: {superpowers_mode}")
     print(f"Superpowers remote: {superpowers_remote}")
-    print("Managed files:")
-    for relative in relative_paths:
-        print(f"- {target_root / relative}")
+    print_managed_files(target_root, relative_paths, preserved)
     if superpowers_mode == "manual":
         print(f"- {target_root / 'superpowers'}")
         print(f"- {agents_home / 'skills' / 'superpowers'}")
@@ -545,9 +589,14 @@ def main() -> int:
     }
 
     managed_sources = shared_source_files(repo_root)
-    files = [source for source, _ in managed_sources]
     relative_paths = [relative for _, relative in managed_sources]
     managed_paths = [target_root / relative for relative in relative_paths]
+    baseline = target_root / DISTRIBUTED_INSTRUCTIONS
+    if (baseline.parent.exists() or baseline.parent.is_symlink()) and not baseline.parent.is_dir():
+        raise ValueError(f"expected an installer state directory at {baseline.parent}")
+    if baseline.is_symlink() or (baseline.exists() and not baseline.is_file()):
+        raise ValueError(f"expected an installer-owned regular file at {baseline}")
+    preserved = {path for path in PERSONAL_DOCUMENTS if should_preserve_document(target_root, path)}
     role_selections = existing_role_selections(target_root, relative_paths)
     machine_local_config = existing_machine_local_config(target_root)
 
@@ -556,6 +605,7 @@ def main() -> int:
             target_root,
             agents_home,
             relative_paths,
+            preserved,
             args.partner_name,
             args.superpowers_remote,
             args.superpowers_mode,
@@ -569,14 +619,19 @@ def main() -> int:
         args.superpowers_mode,
     )
 
+    install_sources = [(source, path) for source, path in managed_sources if path not in preserved]
+    source_paths = dict.fromkeys(source for source, _ in install_sources)
+    rendered_sources = {
+        source: render_template(source.read_text(encoding="utf-8"), replacements, source)
+        for source in source_paths
+    }
     backup_root = backup_existing_paths(target_root, managed_paths)
 
-    for source, relative in managed_sources:
+    for source, relative in install_sources:
         destination = target_root / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        rendered = render_template(source.read_text(encoding="utf-8"), replacements, source)
         rendered = apply_role_selections(
-            rendered,
+            rendered_sources[source],
             role_selections.get(relative),
         )
         if relative == Path("config.toml"):
@@ -584,7 +639,11 @@ def main() -> int:
                 rendered,
                 machine_local_config,
             )
-        destination.write_text(rendered, encoding="utf-8")
+        if relative in PERSONAL_DOCUMENTS or relative == DISTRIBUTED_INSTRUCTIONS:
+            if not write_instruction_document(target_root, relative, rendered):
+                preserved.add(relative)
+        else:
+            destination.write_text(rendered, encoding="utf-8")
 
     superpowers_backup_root = None
     superpowers_commit = None
@@ -631,9 +690,7 @@ def main() -> int:
         print("Runtime policy: inherited target defaults; the public template pins no model or effort")
     else:
         print("Runtime policy: preserved target model, effort, profiles, and unmanaged settings")
-    print("Managed files:")
-    for relative in relative_paths:
-        print(f"- {target_root / relative}")
+    print_managed_files(target_root, relative_paths, preserved)
     if args.superpowers_mode == "manual":
         print(f"- {target_root / 'superpowers'}")
     return 0
