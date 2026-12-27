@@ -71,6 +71,10 @@ Codex와 Claude Code를 위한 프로세스 중심 AI 코딩 환경 부트스트
 
 ## 명령 처리 파이프라인
 
+기본 [협업 방식](docs/README.codex.md#team-and-solo-work)에서는 네온이 작업 범위를 정하고 결과를 취합해 보고합니다.
+아스트라는 구현과 검증을 맡습니다. 별도 배정이 없는 직접 요청이나 단독 작업은 현재 도구에서 검증과 보고까지 마칩니다.
+[Claude Code 단독 지침](docs/README.claude.md#standalone-instructions)은 역할 플러그인 없이 사용할 수 있습니다.
+
 기본 경로는 가장 작은 완결 결과와 가장 저렴한 직접 증거를 목표로 합니다. 서브에이전트는
 소유권이 겹치지 않는 독립 작업이 실제로 병렬화될 때만 사용합니다.
 
@@ -117,7 +121,7 @@ auto-eva 같은 private project skill은 이 public repository에 커밋하지 �
 
 - `karpathy-guidelines`가 public default base skill입니다. 에이전트가 가정을 숨기지 않고, 단순하게 구현하고, 넓은 diff를 피하고, 성공 기준을 검증 가능하게 만들도록 잡아줍니다.
 - `superpowers`는 brainstorming, planning, TDD, debugging, verification, review에 쓰는 optional workflow library입니다. 얇은 process-first core는 Superpowers를 요구하지 않습니다.
-- `hun-engineering-loop`은 `karpathy-guidelines` 위에 둔 compact Hun-local wrapper입니다. 거칠거나 추상적인 요청을 가장 작은 구체적 결과로 바꾸고, 현재 근거, 고위험 승인 경계, 효율적인 위임, 비례적인 직접 증거를 적용합니다. Hun의 로컬 runtime에서는 유용하지만 public default install set에는 포함하지 않습니다.
+- `hun-engineering-loop`은 여러 단계의 검증, 원인이 불명확한 오류, 작업 인계에 쓰는 개인용 스킬입니다. 단순 수정이나 한 번의 확인에는 생략합니다. 공개 기본 설치에서는 제외됩니다.
 - `chatgpt-collaboration-harness`는 Codex 쪽에서 ChatGPT Pro와 협업할 때 쓰는 선택 skill입니다. Claude Code에는 기본 설치하지 않습니다.
 - `handoff`는 explicit-use catalog skill입니다. 사용자가 다른 agent나 session으로 현재 작업 상태를 전달해 달라고 명시적으로 요청할 때만 사용하며, [skills/README.md](skills/README.md), [docs/codex-skills.md](docs/codex-skills.md), [prompts/setup-codex-skills.md](prompts/setup-codex-skills.md)를 통해 검토합니다.
 - `isolated-worktree`, `execute-plan`, `review-feedback-triage`, `focused-debugging`은 선별한 Superpowers workflow의 lean explicit-use adaptation입니다. 전체 upstream chain을 활성화하지 않고 필요한 workflow만 제공합니다.

@@ -1,6 +1,7 @@
 # Claude Code
 
-This repository supports Claude Code in three layers:
+Use [standalone instructions](#standalone-instructions) for the shared operating rules alone.
+For named roles and optional integrations, the plugin setup has three layers.
 
 - optionally install Anthropic's official `superpowers` plugin when the user chooses it
 - install this repository's `process-first-agents` plugin independently for the shared agent prompts
@@ -18,6 +19,24 @@ If the user says "set this up from the repo" and does not explicitly ask for Cod
 Do not configure another harness unless the user explicitly asks.
 
 OpenCode and OpenClaw are not current first-class setup targets for this repository.
+
+## Standalone instructions
+
+From the repository root, preview the shared policy for Claude Code.
+
+```bash
+python3 scripts/render_claude_plugin.py --print-instructions --partner-name "<chosen-name>"
+```
+
+This prints the rendered `AGENTS.md` to standard output, omitting the Codex `@local.md` line.
+It leaves the marketplace, plugins and home directory untouched. Review the text and merge
+the relevant rules into [user instructions](https://code.claude.com/docs/en/memory) in
+`~/.claude/CLAUDE.md`. Preserve existing content. If the file is absent, use the reviewed text
+as its initial content. Check the loaded instructions in a fresh session with `/memory`.
+
+A direct request can finish in Claude Code alone. On a team assignment, follow the existing
+[Neon–Astra handoff](README.codex.md#team-and-solo-work) and its write boundaries. No second
+client, role plugin, memory service or external conversation is required for solo work.
 
 ## Recommended Setup
 
@@ -66,7 +85,9 @@ apply newly installed guardrails.
 
 ## Models And Reasoning
 
-Every generated Claude agent uses `model: inherit` and omits `effort`. The main Claude Code session therefore supplies both the model and session effort allowed by the user's account, organization, and provider.
+Every generated Claude agent uses `model: inherit` and omits `effort`. Claude Code resolves the
+effective effort from available settings and model support. Check session effort on the target
+when it matters. See the [Claude Code subagent reference](https://code.claude.com/docs/en/sub-agents).
 
 Inspect the active runtime with `claude --help`; use `/model` and `/effort` in Claude Code when the user wants an explicit local choice. Leave the inherited selection in place when account-specific availability cannot be enumerated. Per-agent effort stays unpinned because available levels depend on the selected model.
 

@@ -35,7 +35,7 @@ FRONTEND_DESIGN_PLUGIN = {
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Render the Claude Code plugin package from the shared prompt corpus."
+        description="Render a Claude Code plugin or standalone instructions from the shared policy."
     )
     parser.add_argument(
         "--repo-root",
@@ -45,9 +45,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--partner-name",
         default="Partner",
-        help='Partner name to render into the Claude plugin bundle. Defaults to "Partner".',
+        help='Partner name for the rendered instructions. Defaults to "Partner".',
     )
-    parser.add_argument(
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument(
+        "--print-instructions",
+        action="store_true",
+        help="Print standalone CLAUDE.md content without writing any files.",
+    )
+    output.add_argument(
         "--plugin-root",
         default=None,
         help="Plugin package root. Defaults to plugins/process-first-agents under the repo root.",
@@ -203,6 +209,12 @@ def main() -> int:
         if args.repo_root
         else Path(__file__).resolve().parents[1]
     )
+    if args.print_instructions:
+        source = repo_root / "AGENTS.md"
+        policy = strip_local_include(source.read_text(encoding="utf-8"))
+        print(render_template(policy, {"PARTNER_NAME": args.partner_name}, source), end="")
+        return 0
+
     plugin_root = (
         Path(args.plugin_root).expanduser().resolve()
         if args.plugin_root

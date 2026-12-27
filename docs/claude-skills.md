@@ -33,10 +33,10 @@ The public Claude Code default skill set is intentionally small:
 
 Hun's own Claude Code runtime may also install the compact `hun-engineering-loop` and leave both core guidance skills active. Other users should keep the Hun-specific wrapper outside their default set.
 
-Do not install `hun-engineering-loop` as part of the public default. It is a
-compact Hun-local result router for rough instructions, current evidence,
-approval boundaries, efficient delegation, and proportionate proof. It can
-exist in Hun's private runtime when Hun explicitly approves that local setup.
+Do not install `hun-engineering-loop` as part of the public default. On an approved personal
+setup, use the same skill as Codex for multi-step work, ambiguous failures or handoffs across
+owners. Skip it for routine edits and single-check requests. A solo owner verifies and reports
+the outcome in Claude Code.
 
 Do not install `chatgpt-collaboration-harness` into Claude Code. It is cataloged
 because it is useful for Codex-led ChatGPT Pro collaboration, but it assumes

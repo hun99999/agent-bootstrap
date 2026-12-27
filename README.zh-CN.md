@@ -69,6 +69,10 @@ Use/browser access；model 与 reasoning 选择保留在目标 runtime 本地。
 
 ## 请求处理流水线
 
+在默认的[团队协作](docs/README.codex.md#team-and-solo-work)中，Neon 负责统筹和汇报，Astra 负责实施和验证。
+未分配给团队的直接请求由当前工具独立完成。[Claude Code 独立使用指南](docs/README.claude.md#standalone-instructions)
+无需安装角色插件。
+
 默认路径追求最小完整结果和成本最低的直接证据。只有 ownership 不重叠的独立工作能够真正
 并行时，才使用 subagent。
 
@@ -105,7 +109,7 @@ OpenCode 和 OpenClaw 是 legacy/reference material，不是 active service targ
 
 - `karpathy-guidelines` 是 public default base skill，用来强调 assumptions、simplicity、surgical diff 和 verifiable success criteria。
 - `superpowers` 是 brainstorming、planning、TDD、debugging、verification、review 的 optional workflow library。精简的 process-first core 不依赖 Superpowers。
-- `hun-engineering-loop` 是精简的 Hun-local wrapper：把粗略或抽象指令转换为最小的具体结果，并采用当前证据、高风险审批边界、高效委派和成比例的直接证明；它不属于 public default install set。
+- `hun-engineering-loop` 是个人技能，适用于多步验证、原因不明的故障和任务交接。简单修改或单项检查可跳过此技能。公开版本默认不安装。
 - `chatgpt-collaboration-harness` 是 Codex 侧的 ChatGPT Pro collaboration skill，不默认安装到 Claude Code。
 - `handoff` 是 explicit-use catalog skill。只有用户明确要求把当前任务状态交给另一个 agent 或 session 时才使用，并通过 [skills/README.md](skills/README.md)、[docs/codex-skills.md](docs/codex-skills.md)、[prompts/setup-codex-skills.md](prompts/setup-codex-skills.md) 查看。
 - `isolated-worktree`, `execute-plan`, `review-feedback-triage`, `focused-debugging` 是经过筛选的 Superpowers workflow 的 lean explicit-use adaptation，不会顺带启用整个 upstream chain。

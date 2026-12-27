@@ -16,7 +16,11 @@ Follow these rules exactly:
    inheritance and report it.
 4. Configure Claude Code only.
 5. Do not configure another harness unless the user explicitly asks.
-6. Render and install or update the shared `process-first-agents` prompts using
+6. For an instructions-only request, run
+   `python3 scripts/render_claude_plugin.py --print-instructions --partner-name "<chosen-name>"`.
+   Merge the reviewed policy into `~/.claude/CLAUDE.md` within the authorized scope, preserving
+   personal rules and avoiding duplicate sections. Verify the file, report the change and stop.
+   For role setup, render and install or update the shared `process-first-agents` prompts using
    `--partner-name "<chosen-name>"`.
 7. Resolve one target-local skill mode with the user: lean catalog skills, full upstream
    Superpowers, or neither.

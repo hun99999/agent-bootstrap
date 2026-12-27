@@ -30,6 +30,34 @@ class InstallScriptTests(unittest.TestCase):
             text=True,
         )
 
+    def test_standalone_claude_and_fresh_codex_share_the_portable_policy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "codex"
+            install = self.run_installer(
+                "--partner-name", "Example",
+                "--codex-home", str(home),
+                "--agents-home", str(Path(tmp) / "agents"),
+            )
+            self.assertEqual(install.returncode, 0, install.stderr)
+            codex = (home / "AGENTS.md").read_text(encoding="utf-8")
+            claude = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts/render_claude_plugin.py"),
+                    "--partner-name", "Example",
+                    "--print-instructions",
+                ],
+                cwd=tmp,
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+
+        self.assertEqual(codex, claude + "\n@local.md\n")
+        for marker in ("Example", "Neon", "Astra", "solo work", "read-only"):
+            self.assertIn(marker, claude)
+        self.assertNotIn("{{PARTNER_NAME}}", claude)
+
     def run_legacy_installer(self, *args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [

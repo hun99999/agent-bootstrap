@@ -69,6 +69,11 @@ and Computer Use/browser access. Model and reasoning selections remain target-lo
 
 ## How A Request Runs
 
+In the default [team workflow](docs/README.codex.md#team-and-solo-work), Neon coordinates and
+reports. Astra implements and verifies. A direct request without a team assignment stays in the
+current client. [Standalone Claude Code instructions](docs/README.claude.md#standalone-instructions)
+work without a role plugin.
+
 The default path optimizes for a complete result with the lowest-cost direct evidence. Independent
 workers are used only when their work can proceed without overlapping ownership.
 
@@ -115,7 +120,7 @@ The public baseline is deliberately thin.
 
 - `karpathy-guidelines` is the public default base skill. It keeps coding agents focused on assumptions, simplicity, surgical diffs, and verifiable success criteria.
 - `superpowers` is an optional workflow library for brainstorming, planning, TDD, debugging, verification, and review. The thin process-first core does not require it.
-- `hun-engineering-loop` is a compact Hun-local wrapper around `karpathy-guidelines`. It turns rough instructions into the smallest concrete outcome, follows current target evidence, preserves high-risk approval boundaries, delegates only for clear leverage, and uses proportionate direct proof. It is useful in Hun's local runtime, but it is not part of the public default install set.
+- `hun-engineering-loop` is a compact Hun-local wrapper. Use it for multi-step checks, ambiguous failures and handoffs across owners. Skip it for routine edits and single-check requests. It is not part of the public default install set.
 - `chatgpt-collaboration-harness` is a Codex-side collaboration skill for carefully scoped ChatGPT Pro work. It is not installed into Claude Code by default.
 - `handoff` is an explicit-use catalog skill. Use it only when the user explicitly asks to package current task state for another agent or session; review it through [skills/README.md](skills/README.md), [docs/codex-skills.md](docs/codex-skills.md), and [prompts/setup-codex-skills.md](prompts/setup-codex-skills.md).
 - `isolated-worktree`, `execute-plan`, `review-feedback-triage`, and `focused-debugging` are compact explicit-use adaptations of selected Superpowers workflows. They provide those workflows without activating the full upstream chain.

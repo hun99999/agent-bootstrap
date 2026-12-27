@@ -69,6 +69,10 @@ Use/browser access を別々に確認し、model と reasoning は対象 runtime
 
 ## リクエスト処理パイプライン
 
+標準の[チーム作業](docs/README.codex.md#team-and-solo-work)では、Neon が作業範囲を決めて結果を取りまとめ、
+Astra が実装と検証を担当します。チームへの割り当てがない直接の依頼は現在のツールで完結します。
+[Claude Code 単独用の指示](docs/README.claude.md#standalone-instructions)はロール用プラグインなしで使えます。
+
 基本経路は、最小の完全な成果と最小コストの直接証拠を目指します。subagent は ownership
 が重ならない独立作業を実際に並列化できる場合だけ使います。
 
@@ -106,7 +110,7 @@ auto-eva のような private project skill はこの public repository にコ�
 
 - `karpathy-guidelines` が public default base skill です。assumption、simplicity、surgical diff、verifiable success criteria を重視します。
 - `superpowers` は brainstorming, planning, TDD, debugging, verification, review の optional workflow library です。薄い process-first core は Superpowers を必要としません。
-- `hun-engineering-loop` は compact な Hun-local wrapper です。曖昧な依頼を最小の具体的成果に変換し、現在の根拠、高リスクの承認境界、効率的な委任、比例した直接証拠を適用しますが、public default install set ではありません。
+- `hun-engineering-loop` は複数段階の検証、原因が不明な障害、担当者間の引き継ぎに使う個人用スキルです。簡単な編集や単発の確認には使いません。公開版の標準インストールには含まれません。
 - `chatgpt-collaboration-harness` は Codex 側の ChatGPT Pro collaboration skill です。Claude Code にはデフォルトで入れません。
 - `handoff` は explicit-use catalog skill です。別の agent や session に現在の作業状態を渡すようユーザーが明示的に求めた場合だけ使い、[skills/README.md](skills/README.md)、[docs/codex-skills.md](docs/codex-skills.md)、[prompts/setup-codex-skills.md](prompts/setup-codex-skills.md) から確認します。
 - `isolated-worktree`, `execute-plan`, `review-feedback-triage`, `focused-debugging` は、選択した Superpowers workflow の lean explicit-use adaptation です。upstream chain 全体を有効化せず、必要な workflow だけを提供します。

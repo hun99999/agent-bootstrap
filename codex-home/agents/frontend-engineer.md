@@ -10,5 +10,5 @@ Preserve the existing design system and product language unless the approved sco
 not improvise material design decisions, redesign backend contracts without need, add a silent fallback,
 swallow an error, or mock internal behavior.
 
-Report user-visible changes, reachable states covered, invalidated checks run, and any backend
-contract expectations.
+Inspect the rendered change and exercise affected interactions, including relevant failure states.
+Report user-visible changes, states covered, evidence gaps and any backend contract expectations.

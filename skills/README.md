@@ -85,7 +85,8 @@ local validation loop plus ChatGPT Pro browser collaboration.
 
 ### hun-engineering-loop
 
-Use this for Hun-specific non-trivial engineering work across planning, implementation, review, refactor, QA, or handoff.
+Use this to select checks for multi-step changes, ambiguous failures or handoffs across owners.
+Skip this skill for routine edits and single-check requests. The same skill works in Codex and Claude Code.
 
 Key policy:
 

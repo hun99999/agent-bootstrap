@@ -15,11 +15,22 @@ Do not configure another harness unless the user explicitly asks.
 
 OpenCode and OpenClaw are legacy/reference material, not current first-class setup targets for this repository.
 
-Codex session opener for standing delegation preference:
+## Team and solo work
 
-```text
-In this session, you may use sub-agents or parallel agents for independently separable work when that clearly improves efficiency. This is permission, not a requirement: if the work is small, tightly coupled, immediately blocking, or the delegation overhead is not worth it, stay local instead.
-```
+For an active team assignment, Neon sets the goal, boundaries and acceptance checks. Astra
+executes, verifies and returns the working state, results and gaps. Neon checks integration and
+reports the outcome. Use the existing handoff channel. These roles create no connection and grant
+no permission to open a web conversation.
+
+Direct requests without a team assignment run end to end in the current client. An explicit solo
+request also stays local. A standing delegation preference applies only within the current scope
+and host permissions. It never turns an incoming assignment into another delegation.
+
+| Example request | Expected behavior |
+| --- | --- |
+| “네온이 맡긴 수정이야. 이 모듈만 고치고 검증해 줘.” | Fix and verify the assigned module. Return evidence to Neon. |
+| “이건 단독으로 끝내 줘.” | Execute, check and report here. |
+| “문서의 네온과 아스트라 설명만 검토해 줘.” | Review the document without starting a team or editing it. |
 
 ## Install
 
@@ -59,6 +70,11 @@ bash .codex/install.sh --partner-name "<chosen-name>"
 
 The bare command preserves the default `skip` choice. Add `--superpowers-mode manual` only after the
 user explicitly opts in to installing or updating the manual fallback.
+
+If a personal `AGENTS.md` already exists, compare it with the installer's latest
+`~/.codex/agent-bootstrap/AGENTS.md.dist`. The installer preserves customized instructions.
+Merge selected policy changes into the personal file and keep machine-specific rules local.
+Check a fresh session for the active rules.
 
 ## Audit
 

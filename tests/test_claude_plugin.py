@@ -2,6 +2,7 @@ import importlib.util
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -73,6 +74,40 @@ def load_agent_metadata() -> dict[str, dict[str, object]]:
 
 
 class ClaudePluginTests(unittest.TestCase):
+    def test_standalone_instructions_use_only_portable_policy_and_write_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source = root / "AGENTS.md"
+            source.write_text("Hello {{PARTNER_NAME}}\n\n@local.md\n", encoding="utf-8")
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(REPO_ROOT / "scripts/render_claude_plugin.py"),
+                    "--repo-root",
+                    str(root),
+                    "--partner-name",
+                    "Example",
+                    "--print-instructions",
+                ],
+                capture_output=True,
+                text=True,
+                cwd=root,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(root.iterdir()), [source])
+            self.assertEqual(result.stdout, "Hello Example\n")
+            self.assertEqual(source.read_text(encoding="utf-8"), "Hello {{PARTNER_NAME}}\n\n@local.md\n")
+
+    def test_claude_roles_share_the_team_and_solo_contract(self) -> None:
+        for agent_path in (PLUGIN_ROOT / "agents").glob("*.md"):
+            with self.subTest(agent=agent_path.stem):
+                text = agent_path.read_text(encoding="utf-8")
+                self.assertIn("Neon leads", text)
+                self.assertIn("Astra executes", text)
+                self.assertIn("solo", text.lower())
+                self.assertNotIn("@local.md", text)
+                self.assertNotIn("{{PARTNER_NAME}}", text)
+
     def run_claude_plugin_validate(self, path: Path) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             ["claude", "plugin", "validate", str(path)],

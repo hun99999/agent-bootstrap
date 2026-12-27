@@ -1,23 +1,21 @@
 ---
 name: hun-engineering-loop
-description: Use for Hun's non-trivial software planning, implementation, review, refactor, or QA work when local outcome, evidence, and delegation preferences matter.
+description: Choose checks for multi-step engineering work, ambiguous failures or handoffs across owners. Skip this skill for routine edits and single-check requests.
 ---
 
-# Hun Engineering Loop
+# Engineering loop for Hun
 
 ## Result
 
-Deliver the smallest complete result that satisfies Hun's actual goal, with direct evidence and material limitations.
+Turn a rough, abstract, or negative instruction into the smallest concrete outcome. Use current target evidence and name one observation that would disprove success.
 
 ## Route
 
-1. Translate a rough, abstract, or negative instruction into the smallest concrete outcome consistent with current context. State one useful assumption and proceed.
-2. Treat the latest instruction and current target evidence as authoritative. Load memory only when prior context changes the next action.
-3. Prefer direct progress. Give each artifact and command one owner; delegate only independent work with clear leverage and minimal context.
-4. Preserve unrelated work and obtain approval when the result requires destructive, external, trust-changing, or materially expanded action.
-5. Use the lowest-cost direct evidence for the finish line. Use one review in a fresh minimal context only when it can materially change the decision.
-6. Report the result, evidence scope, and unresolved limitation.
+- **Unclear failure** — capture a reproducer or a narrow trace. Test the competing cause most likely to change the fix.
+- **Implementation** — follow the change across its boundary. Check the original case and the most relevant regression path. For UI, apply Hun's design contract and exercise the rendered interaction.
+- **Handoff** — the executor returns the target, revision or working state, checks, actual results and gaps. The lead checks integration. A solo owner handles both steps locally.
+- **Verification** — use the lowest-cost direct evidence. Reuse results while inputs match. Review once in a fresh minimal context only when decision-relevant.
 
 ## Stop
 
-Finish when the outcome is proven. Return one concise decision request when scope, safety, architecture, destructive action, or correctness genuinely depends on Hun's choice.
+On resume, continue only unresolved work. Fix in-scope failures and recheck. Report what passed, what remains uncertain and any blocker. Keep the original approval boundaries.

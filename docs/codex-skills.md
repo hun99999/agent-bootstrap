@@ -13,10 +13,9 @@ the installed skill.
 The public default base skill is `karpathy-guidelines`. It is the portable
 upstream/vendor skill preserved from `multica-ai/andrej-karpathy-skills`.
 
-`hun-engineering-loop` is a compact Hun-local result router around that base
-skill. It translates rough or abstract instructions into the smallest concrete
-outcome, prefers current target evidence, keeps high-risk approval boundaries,
-delegates only for clear leverage, and selects the lowest-cost direct proof.
+`hun-engineering-loop` is a compact Hun-local wrapper. It selects the lowest-cost direct
+proof for multi-step work, ambiguous failures or handoffs across owners. Skip this skill
+for routine edits and single-check requests.
 Keep it local unless Hun explicitly chooses to publish or install it for a
 particular runtime.
 
@@ -155,13 +154,13 @@ Hun asks for another language or the deliverable requires it.
 
 ## Hun-Local Wrapper
 
-`hun-engineering-loop` is the Hun-local wrapper. Use it in Hun's own runtime to
-convert a rough request into the smallest complete result, follow current target
-evidence, preserve the high-risk stop/ask boundary, use delegation only for
-clear leverage, and stop when direct evidence proves the finish line.
+For the smallest complete result, Astra returns the working state, checks, actual results
+and gaps to Neon. Neon checks integration. A solo owner handles both steps locally.
+This skill does not start a team or a web conversation.
 
 The high-risk stop/ask boundary applies even when the host has broad access.
-Stop and ask before destructive deletion, credential or permission changes,
+Reuse approval for the same action, target and scope. Obtain missing approval before
+destructive deletion, credential or permission changes,
 production/deployment/billing actions, external account changes, public
 sharing, auth state or browser profile changes, history rewrites, hook bypasses,
 or disabling tests.

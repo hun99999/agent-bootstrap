@@ -84,7 +84,8 @@ Use the global vibe-coding guardrails now installed from agent-bootstrap. Before
 
 ## Claude Code Global Setup
 
-Claude Code uses a Claude Code plugin to provide user-level defaults for the shared agents.
+For the common rules alone, use [standalone Claude instructions](README.claude.md#standalone-instructions).
+The Claude Code plugin adds named roles to the user-level defaults.
 
 Recommended setup:
 
