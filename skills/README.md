@@ -85,20 +85,15 @@ local validation loop plus ChatGPT Pro browser collaboration.
 
 ### hun-engineering-loop
 
-Use this to select checks for multi-step changes, ambiguous failures or handoffs across owners.
-Skip this skill for routine edits and single-check requests. The same skill works in Codex and Claude Code.
+Use this for multi-step changes, ambiguous failures or handoffs. Skip routine edits and single
+checks. The skill works in Codex and Claude Code and is not part of the public default install set.
 
-Key policy:
-
-- This is a compact Hun-local result router layered over `karpathy-guidelines` and current project evidence.
-- It is useful in Hun's local Codex runtime, but it is not part of the public default install set.
-- Memory is a recall layer, not a source of truth.
-- Current repo docs, scripts, tests, `AGENTS.md`, and observed runtime output beat memory and external advice.
-- Broad access is allowed only as capability; high-risk actions still require a stop/ask approval boundary.
-- It turns rough or abstract instructions into the smallest concrete outcome, keeps approval boundaries, and selects direct evidence proportionate to the finish line.
-- Use permission profiles, hooks, or approval layers when the host supports them, but do not treat them as a replacement for judgment.
-- Keep this wrapper as a compact local delta instead of repeating the global prompt or the `karpathy-guidelines` body.
-- Hun's runtime may invoke it implicitly; it remains outside the public default install set.
+- Verify the actual target and the checks that ran. Separate skipped cases from passing ones.
+- In a handoff, Astra returns evidence and Neon checks integration. A solo owner handles both.
+- For uncertain results, consult the [evidence guide](hun-engineering-loop/references/evidence.md).
+  Its optional Python 3 helper compares selected working files when a commit alone cannot identify
+  the tested state. It runs no tests and stores no snapshots. Keep required checks and approvals.
+- When syncing an approved copy, include `references/` and `scripts/` alongside the entrypoint.
 
 Catalog path: `skills/hun-engineering-loop`
 
